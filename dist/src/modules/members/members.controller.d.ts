@@ -231,9 +231,9 @@ export declare class MembersController {
             type: import(".prisma/client").$Enums.PlanType;
             title: string;
             assignedAt: Date;
-            customContent: import("@prisma/client/runtime/library").JsonValue;
             workoutTemplateId: string | null;
             dietTemplateId: string | null;
+            customContent: import("@prisma/client/runtime/library").JsonValue;
         }[];
         trainer: ({
             user: {
@@ -351,9 +351,9 @@ export declare class MembersController {
             type: import(".prisma/client").$Enums.PlanType;
             title: string;
             assignedAt: Date;
-            customContent: import("@prisma/client/runtime/library").JsonValue;
             workoutTemplateId: string | null;
             dietTemplateId: string | null;
+            customContent: import("@prisma/client/runtime/library").JsonValue;
         }[];
         trainer: ({
             user: {

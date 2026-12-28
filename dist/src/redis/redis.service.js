@@ -21,11 +21,21 @@ let RedisService = class RedisService {
     client;
     constructor(config) {
         this.config = config;
-        this.client = new ioredis_1.default({
-            host: this.config.get('REDIS_HOST', 'localhost'),
-            port: this.config.get('REDIS_PORT', 6380),
-            maxRetriesPerRequest: null,
-        });
+        const redisUrl = this.config.get('REDIS_URL');
+        if (redisUrl) {
+            this.client = new ioredis_1.default(redisUrl, {
+                maxRetriesPerRequest: null,
+                ...(redisUrl.startsWith('rediss://') ? { tls: {} } : {}),
+            });
+        }
+        else {
+            this.client = new ioredis_1.default({
+                host: this.config.get('REDIS_HOST', 'localhost'),
+                port: this.config.get('REDIS_PORT', 6380),
+                password: this.config.get('REDIS_PASSWORD') || undefined,
+                maxRetriesPerRequest: null,
+            });
+        }
     }
     async get(key) {
         return this.client.get(key);

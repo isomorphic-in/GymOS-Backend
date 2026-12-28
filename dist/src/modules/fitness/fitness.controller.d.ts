@@ -53,9 +53,9 @@ export declare class FitnessController {
         type: import(".prisma/client").$Enums.PlanType;
         title: string;
         assignedAt: Date;
-        customContent: import("@prisma/client/runtime/library").JsonValue;
         workoutTemplateId: string | null;
         dietTemplateId: string | null;
+        customContent: import("@prisma/client/runtime/library").JsonValue;
     }[]>;
     customize(tenant: TenantContext, planId: string, body: {
         title?: string;
@@ -69,8 +69,8 @@ export declare class FitnessController {
         type: import(".prisma/client").$Enums.PlanType;
         title: string;
         assignedAt: Date;
-        customContent: import("@prisma/client/runtime/library").JsonValue;
         workoutTemplateId: string | null;
         dietTemplateId: string | null;
+        customContent: import("@prisma/client/runtime/library").JsonValue;
     }>;
 }
