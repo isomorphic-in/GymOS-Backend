@@ -103,3 +103,31 @@ export class RegisterDeviceTokenDto {
   @IsString()
   platform?: string = 'android';
 }
+
+export class SubmitGymEnquiryDto {
+  @ApiProperty()
+  @IsString()
+  gymName: string;
+
+  @ApiProperty()
+  @IsString()
+  ownerName: string;
+
+  @ApiProperty()
+  @IsString()
+  phone: string;
+
+  @ApiProperty()
+  @IsEmail()
+  email: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  city?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  notes?: string;
+}

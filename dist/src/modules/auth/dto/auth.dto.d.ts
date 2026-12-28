@@ -34,3 +34,11 @@ export declare class RegisterDeviceTokenDto {
     token: string;
     platform?: string;
 }
+export declare class SubmitGymEnquiryDto {
+    gymName: string;
+    ownerName: string;
+    phone: string;
+    email: string;
+    city?: string;
+    notes?: string;
+}

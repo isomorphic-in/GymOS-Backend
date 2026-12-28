@@ -1,17 +1,41 @@
-import { Injectable, OnModuleDestroy } from '@nestjs/common';
+import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import Redis from 'ioredis';
 
 @Injectable()
 export class RedisService implements OnModuleDestroy {
+  private readonly logger = new Logger(RedisService.name);
   public readonly client: Redis;
 
   constructor(private config: ConfigService) {
-    const redisUrl = this.config.get<string>('REDIS_URL');
-    if (redisUrl) {
-      this.client = new Redis(redisUrl, {
+    const rawUrl = this.config.get<string>('REDIS_URL')?.trim();
+    const hadTlsFlag = rawUrl?.includes('--tls') || rawUrl?.includes('upstash.io');
+    const cleanedUrl = rawUrl
+      ?.replace(/^['"]|['"]$/g, '')
+      ?.replace(/^redis-cli\s+.*?(rediss?:\/\/\S+).*$/, '$1')
+      ?.trim();
+
+    if (cleanedUrl) {
+      let normalizedUrl =
+        cleanedUrl.startsWith('redis://') || cleanedUrl.startsWith('rediss://')
+          ? cleanedUrl
+          : `redis://${cleanedUrl}`;
+      if (hadTlsFlag && normalizedUrl.startsWith('redis://')) {
+        normalizedUrl = normalizedUrl.replace(/^redis:\/\//, 'rediss://');
+      }
+
+      try {
+        new URL(normalizedUrl);
+      } catch (e) {
+        this.logger.error(
+          `Invalid REDIS_URL format. Expected redis://... or rediss://..., got length=${cleanedUrl.length}`,
+        );
+        throw e;
+      }
+
+      this.client = new Redis(normalizedUrl, {
         maxRetriesPerRequest: null,
-        ...(redisUrl.startsWith('rediss://') ? { tls: {} } : {}),
+        ...(normalizedUrl.startsWith('rediss://') ? { tls: {} } : {}),
       });
     } else {
       this.client = new Redis({

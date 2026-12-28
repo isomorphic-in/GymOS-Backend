@@ -11,21 +11,41 @@ var __metadata = (this && this.__metadata) || function (k, v) {
 var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
+var RedisService_1;
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.RedisService = void 0;
 const common_1 = require("@nestjs/common");
 const config_1 = require("@nestjs/config");
 const ioredis_1 = __importDefault(require("ioredis"));
-let RedisService = class RedisService {
+let RedisService = RedisService_1 = class RedisService {
     config;
+    logger = new common_1.Logger(RedisService_1.name);
     client;
     constructor(config) {
         this.config = config;
-        const redisUrl = this.config.get('REDIS_URL');
-        if (redisUrl) {
-            this.client = new ioredis_1.default(redisUrl, {
+        const rawUrl = this.config.get('REDIS_URL')?.trim();
+        const hadTlsFlag = rawUrl?.includes('--tls') || rawUrl?.includes('upstash.io');
+        const cleanedUrl = rawUrl
+            ?.replace(/^['"]|['"]$/g, '')
+            ?.replace(/^redis-cli\s+.*?(rediss?:\/\/\S+).*$/, '$1')
+            ?.trim();
+        if (cleanedUrl) {
+            let normalizedUrl = cleanedUrl.startsWith('redis://') || cleanedUrl.startsWith('rediss://')
+                ? cleanedUrl
+                : `redis://${cleanedUrl}`;
+            if (hadTlsFlag && normalizedUrl.startsWith('redis://')) {
+                normalizedUrl = normalizedUrl.replace(/^redis:\/\//, 'rediss://');
+            }
+            try {
+                new URL(normalizedUrl);
+            }
+            catch (e) {
+                this.logger.error(`Invalid REDIS_URL format. Expected redis://... or rediss://..., got length=${cleanedUrl.length}`);
+                throw e;
+            }
+            this.client = new ioredis_1.default(normalizedUrl, {
                 maxRetriesPerRequest: null,
-                ...(redisUrl.startsWith('rediss://') ? { tls: {} } : {}),
+                ...(normalizedUrl.startsWith('rediss://') ? { tls: {} } : {}),
             });
         }
         else {
@@ -60,7 +80,7 @@ let RedisService = class RedisService {
     }
 };
 exports.RedisService = RedisService;
-exports.RedisService = RedisService = __decorate([
+exports.RedisService = RedisService = RedisService_1 = __decorate([
     (0, common_1.Injectable)(),
     __metadata("design:paramtypes", [config_1.ConfigService])
 ], RedisService);

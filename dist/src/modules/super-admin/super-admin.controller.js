@@ -47,6 +47,18 @@ let SuperAdminController = class SuperAdminController {
     auditLogs() {
         return this.superAdminService.listAuditLogs();
     }
+    listEnquiries() {
+        return this.superAdminService.listPlatformEnquiries();
+    }
+    approveEnquiry(user, id, body) {
+        return this.superAdminService.approveEnquiry(id, body, user.userId, body.appDownloadUrl);
+    }
+    updateEnquiry(id, body) {
+        return this.superAdminService.updateEnquiryStatus(id, body.status);
+    }
+    appQr(body) {
+        return this.superAdminService.getAppDownloadQr(body?.url);
+    }
 };
 exports.SuperAdminController = SuperAdminController;
 __decorate([
@@ -114,6 +126,40 @@ __decorate([
     __metadata("design:paramtypes", []),
     __metadata("design:returntype", void 0)
 ], SuperAdminController.prototype, "auditLogs", null);
+__decorate([
+    (0, common_1.Get)('enquiries'),
+    (0, swagger_1.ApiOperation)({ summary: 'List gym onboarding enquiries submitted from app' }),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", []),
+    __metadata("design:returntype", void 0)
+], SuperAdminController.prototype, "listEnquiries", null);
+__decorate([
+    (0, common_1.Post)('enquiries/:id/approve'),
+    (0, swagger_1.ApiOperation)({ summary: 'Approve enquiry, create gym + owner credentials + app QR' }),
+    __param(0, (0, current_user_decorator_1.CurrentUser)()),
+    __param(1, (0, common_1.Param)('id')),
+    __param(2, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String, Object]),
+    __metadata("design:returntype", void 0)
+], SuperAdminController.prototype, "approveEnquiry", null);
+__decorate([
+    (0, common_1.Patch)('enquiries/:id'),
+    (0, swagger_1.ApiOperation)({ summary: 'Update enquiry status (CONTACTED, REJECTED)' }),
+    __param(0, (0, common_1.Param)('id')),
+    __param(1, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, Object]),
+    __metadata("design:returntype", void 0)
+], SuperAdminController.prototype, "updateEnquiry", null);
+__decorate([
+    (0, common_1.Post)('app-qr'),
+    (0, swagger_1.ApiOperation)({ summary: 'Generate QR code for gym owners to download the app' }),
+    __param(0, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object]),
+    __metadata("design:returntype", void 0)
+], SuperAdminController.prototype, "appQr", null);
 exports.SuperAdminController = SuperAdminController = __decorate([
     (0, swagger_1.ApiTags)('Super Admin'),
     (0, swagger_1.ApiBearerAuth)(),

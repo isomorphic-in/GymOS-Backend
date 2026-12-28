@@ -1,9 +1,14 @@
 import { AuthService } from './auth.service';
-import { ForgotPasswordDto, LoginDto, RefreshTokenDto, RegisterDeviceTokenDto, RegisterOwnerDto, RequestOtpDto, ResetPasswordDto, VerifyOtpDto } from './dto/auth.dto';
+import { ForgotPasswordDto, LoginDto, RefreshTokenDto, RegisterDeviceTokenDto, RegisterOwnerDto, RequestOtpDto, ResetPasswordDto, SubmitGymEnquiryDto, VerifyOtpDto } from './dto/auth.dto';
 import { AuthUser } from '../../common/decorators/current-user.decorator';
 export declare class AuthController {
     private readonly authService;
     constructor(authService: AuthService);
+    submitGymEnquiry(dto: SubmitGymEnquiryDto): Promise<{
+        submitted: boolean;
+        enquiryId: string;
+        message: string;
+    }>;
     registerOwner(dto: RegisterOwnerDto): Promise<{
         accessToken: string;
         refreshToken: string;

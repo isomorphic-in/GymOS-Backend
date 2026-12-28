@@ -24,6 +24,9 @@ let AuthController = class AuthController {
     constructor(authService) {
         this.authService = authService;
     }
+    submitGymEnquiry(dto) {
+        return this.authService.submitGymEnquiry(dto);
+    }
     registerOwner(dto) {
         return this.authService.registerOwner(dto);
     }
@@ -56,6 +59,15 @@ let AuthController = class AuthController {
     }
 };
 exports.AuthController = AuthController;
+__decorate([
+    (0, auth_decorators_1.Public)(),
+    (0, common_1.Post)('gym-enquiry'),
+    (0, swagger_1.ApiOperation)({ summary: 'Submit gym onboarding enquiry to Super Admin console' }),
+    __param(0, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [auth_dto_1.SubmitGymEnquiryDto]),
+    __metadata("design:returntype", void 0)
+], AuthController.prototype, "submitGymEnquiry", null);
 __decorate([
     (0, auth_decorators_1.Public)(),
     (0, common_1.Post)('register-owner'),

@@ -71,4 +71,32 @@ export class SuperAdminController {
   auditLogs() {
     return this.superAdminService.listAuditLogs();
   }
+
+  @Get('enquiries')
+  @ApiOperation({ summary: 'List gym onboarding enquiries submitted from app' })
+  listEnquiries() {
+    return this.superAdminService.listPlatformEnquiries();
+  }
+
+  @Post('enquiries/:id/approve')
+  @ApiOperation({ summary: 'Approve enquiry, create gym + owner credentials + app QR' })
+  approveEnquiry(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Body() body: SuperAdminCreateGymDto & { appDownloadUrl?: string },
+  ) {
+    return this.superAdminService.approveEnquiry(id, body, user.userId, body.appDownloadUrl);
+  }
+
+  @Patch('enquiries/:id')
+  @ApiOperation({ summary: 'Update enquiry status (CONTACTED, REJECTED)' })
+  updateEnquiry(@Param('id') id: string, @Body() body: { status: string }) {
+    return this.superAdminService.updateEnquiryStatus(id, body.status);
+  }
+
+  @Post('app-qr')
+  @ApiOperation({ summary: 'Generate QR code for gym owners to download the app' })
+  appQr(@Body() body: { url?: string }) {
+    return this.superAdminService.getAppDownloadQr(body?.url);
+  }
 }

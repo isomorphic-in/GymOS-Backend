@@ -44,9 +44,9 @@ export declare class ReportsService {
             gymId: string;
             amount: number;
             memberId: string;
+            notes: string | null;
             transactionRef: string | null;
             paidAt: Date;
-            notes: string | null;
             method: import(".prisma/client").$Enums.PaymentMethod;
             razorpayOrderId: string | null;
             razorpayPaymentId: string | null;

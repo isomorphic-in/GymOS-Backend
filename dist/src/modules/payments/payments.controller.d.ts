@@ -41,9 +41,9 @@ export declare class PaymentsController {
             gymId: string;
             amount: number;
             memberId: string;
+            notes: string | null;
             transactionRef: string | null;
             paidAt: Date;
-            notes: string | null;
             method: import(".prisma/client").$Enums.PaymentMethod;
             razorpayOrderId: string | null;
             razorpayPaymentId: string | null;
@@ -67,9 +67,9 @@ export declare class PaymentsController {
         gymId: string;
         amount: number;
         memberId: string;
+        notes: string | null;
         transactionRef: string | null;
         paidAt: Date;
-        notes: string | null;
         method: import(".prisma/client").$Enums.PaymentMethod;
         razorpayOrderId: string | null;
         razorpayPaymentId: string | null;
@@ -106,6 +106,7 @@ export declare class PaymentsController {
         status: import(".prisma/client").$Enums.InvoiceStatus;
         gymId: string;
         memberId: string;
+        notes: string | null;
         paymentId: string | null;
         invoiceNumber: string;
         financialYear: string;
@@ -124,7 +125,6 @@ export declare class PaymentsController {
         igstAmount: number;
         totalAmount: number;
         parentInvoiceId: string | null;
-        notes: string | null;
         issuedAt: Date;
     })[]>;
     downloadInvoicePdf(tenant: TenantContext, id: string, res: Response): Promise<void>;

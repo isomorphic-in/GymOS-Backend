@@ -9,6 +9,7 @@ import {
   RegisterOwnerDto,
   RequestOtpDto,
   ResetPasswordDto,
+  SubmitGymEnquiryDto,
   VerifyOtpDto,
 } from './dto/auth.dto';
 import { Public, SkipTenant } from '../../common/decorators/auth.decorators';
@@ -18,6 +19,13 @@ import { AuthUser, CurrentUser } from '../../common/decorators/current-user.deco
 @Controller('auth')
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
+
+  @Public()
+  @Post('gym-enquiry')
+  @ApiOperation({ summary: 'Submit gym onboarding enquiry to Super Admin console' })
+  submitGymEnquiry(@Body() dto: SubmitGymEnquiryDto) {
+    return this.authService.submitGymEnquiry(dto);
+  }
 
   @Public()
   @Post('register-owner')

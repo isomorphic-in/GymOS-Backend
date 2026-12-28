@@ -49,6 +49,7 @@ const class_validator_1 = require("class-validator");
 const client_1 = require("@prisma/client");
 const bcrypt = __importStar(require("bcryptjs"));
 const crypto = __importStar(require("crypto"));
+const QRCode = __importStar(require("qrcode"));
 const prisma_service_1 = require("../../prisma/prisma.service");
 const audit_service_1 = require("../audit/audit.service");
 class SuperAdminCreateGymDto {
@@ -263,7 +264,9 @@ let SuperAdminService = class SuperAdminService {
                     phone: dto.ownerPhone,
                     email: dto.ownerEmail.toLowerCase(),
                     status: 'ACTIVE',
-                    saasPlanId: dto.saasPlanId,
+                    onboardingStep: 7,
+                    onboardingDone: true,
+                    saasPlanId: dto.saasPlanId || undefined,
                     saasExpiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
                     settings: { create: {} },
                     whatsappConn: { create: {} },
@@ -276,6 +279,14 @@ let SuperAdminService = class SuperAdminService {
                     roleId: ownerRole.id,
                     joinedAt: new Date(),
                 },
+            });
+            await tx.membershipPlan.createMany({
+                data: [
+                    { gymId: gym.id, name: 'Monthly', durationDays: 30, price: 1500, isDefault: true },
+                    { gymId: gym.id, name: 'Quarterly', durationDays: 90, price: 4000, isDefault: true },
+                    { gymId: gym.id, name: 'Half-Yearly', durationDays: 180, price: 7500, isDefault: true },
+                    { gymId: gym.id, name: 'Annual', durationDays: 365, price: 12000, isDefault: true },
+                ],
             });
             return gym;
         });
@@ -345,6 +356,50 @@ let SuperAdminService = class SuperAdminService {
             orderBy: { createdAt: 'desc' },
             take: 100,
         });
+    }
+    listPlatformEnquiries() {
+        return this.prisma.platformEnquiry.findMany({
+            orderBy: { createdAt: 'desc' },
+            take: 100,
+        });
+    }
+    async approveEnquiry(enquiryId, dto, actorId, appDownloadUrl) {
+        const enquiry = await this.prisma.platformEnquiry.findUnique({
+            where: { id: enquiryId },
+        });
+        if (!enquiry)
+            throw new common_1.NotFoundException('Enquiry not found');
+        const gym = await this.createGymWithOwner(dto, actorId);
+        await this.prisma.platformEnquiry.update({
+            where: { id: enquiryId },
+            data: { status: 'APPROVED', createdGymId: gym.id },
+        });
+        const downloadTarget = appDownloadUrl || 'https://gymos-backend-4ibi.onrender.com/api/docs';
+        const appQrDataUrl = await QRCode.toDataURL(downloadTarget, {
+            width: 260,
+            margin: 2,
+        });
+        return {
+            gym,
+            credentials: {
+                email: dto.ownerEmail,
+                phone: dto.ownerPhone,
+                password: dto.ownerPassword,
+            },
+            appDownloadUrl: downloadTarget,
+            appQrDataUrl,
+        };
+    }
+    async updateEnquiryStatus(enquiryId, status) {
+        return this.prisma.platformEnquiry.update({
+            where: { id: enquiryId },
+            data: { status },
+        });
+    }
+    async getAppDownloadQr(url) {
+        const target = url || 'https://gymos-backend-4ibi.onrender.com/api/docs';
+        const qrDataUrl = await QRCode.toDataURL(target, { width: 260, margin: 2 });
+        return { url: target, qrDataUrl };
     }
 };
 exports.SuperAdminService = SuperAdminService;

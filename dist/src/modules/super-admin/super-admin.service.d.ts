@@ -210,4 +210,69 @@ export declare class SuperAdminService {
         metadata: import("@prisma/client/runtime/library").JsonValue | null;
         ipAddress: string | null;
     })[]>;
+    listPlatformEnquiries(): import(".prisma/client").Prisma.PrismaPromise<{
+        id: string;
+        createdAt: Date;
+        updatedAt: Date;
+        email: string;
+        phone: string;
+        city: string | null;
+        status: string;
+        gymName: string;
+        ownerName: string;
+        notes: string | null;
+        createdGymId: string | null;
+    }[]>;
+    approveEnquiry(enquiryId: string, dto: SuperAdminCreateGymDto, actorId: string, appDownloadUrl?: string): Promise<{
+        gym: {
+            id: string;
+            createdAt: Date;
+            name: string;
+            updatedAt: Date;
+            email: string | null;
+            phone: string | null;
+            deletedAt: Date | null;
+            slug: string;
+            qrDisplayToken: string;
+            logoUrl: string | null;
+            address: string | null;
+            city: string | null;
+            state: string | null;
+            pincode: string | null;
+            gstin: string | null;
+            stateCode: string | null;
+            openingHours: import("@prisma/client/runtime/library").JsonValue | null;
+            weeklyHolidays: string[];
+            status: import(".prisma/client").$Enums.GymStatus;
+            saasPlanId: string | null;
+            saasExpiresAt: Date | null;
+            onboardingStep: number;
+            onboardingDone: boolean;
+            parentGymId: string | null;
+        };
+        credentials: {
+            email: string;
+            phone: string;
+            password: string;
+        };
+        appDownloadUrl: string;
+        appQrDataUrl: string;
+    }>;
+    updateEnquiryStatus(enquiryId: string, status: string): Promise<{
+        id: string;
+        createdAt: Date;
+        updatedAt: Date;
+        email: string;
+        phone: string;
+        city: string | null;
+        status: string;
+        gymName: string;
+        ownerName: string;
+        notes: string | null;
+        createdGymId: string | null;
+    }>;
+    getAppDownloadQr(url?: string): Promise<{
+        url: string;
+        qrDataUrl: string;
+    }>;
 }

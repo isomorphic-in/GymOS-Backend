@@ -151,17 +151,20 @@ async function main() {
   const superPassword = process.env.SUPER_ADMIN_PASSWORD || 'SuperAdmin@2026!';
   const superHash = await bcrypt.hash(superPassword, 12);
 
-  await prisma.user.upsert({
-    where: { email: superEmail },
-    update: { isSuperAdmin: true },
-    create: {
-      name: 'GymOS Platform Admin',
-      email: superEmail,
-      phone: '9000000000',
-      passwordHash: superHash,
-      isSuperAdmin: true,
-    },
-  });
+  const existingSuper = await prisma.user.findFirst({ where: { email: superEmail } });
+  if (existingSuper) {
+    await prisma.user.update({ where: { id: existingSuper.id }, data: { isSuperAdmin: true } });
+  } else {
+    await prisma.user.create({
+      data: {
+        name: 'GymOS Platform Admin',
+        email: superEmail,
+        phone: '9000000000',
+        passwordHash: superHash,
+        isSuperAdmin: true,
+      },
+    });
+  }
 
   if (process.env.NODE_ENV !== 'production') {
     console.log('Seeding development demo gym and role accounts...');
@@ -225,16 +228,17 @@ async function main() {
     let memberGymUserId: string | undefined;
 
     for (const acc of demoAccounts) {
-      const user = await prisma.user.upsert({
-        where: { email: acc.email },
-        update: {},
-        create: {
-          name: acc.name,
-          email: acc.email,
-          phone: acc.phone,
-          passwordHash: demoHash,
-        },
-      });
+      let user = await prisma.user.findFirst({ where: { email: acc.email } });
+      if (!user) {
+        user = await prisma.user.create({
+          data: {
+            name: acc.name,
+            email: acc.email,
+            phone: acc.phone,
+            passwordHash: demoHash,
+          },
+        });
+      }
       const gu = await prisma.gymUser.upsert({
         where: { gymId_userId: { gymId: gym.id, userId: user.id } },
         update: { roleId: roleMap.get(acc.role)! },

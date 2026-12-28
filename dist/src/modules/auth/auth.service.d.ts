@@ -3,7 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RedisService } from '../../redis/redis.service';
 import { AuditService } from '../audit/audit.service';
-import { LoginDto, RegisterOwnerDto, RefreshTokenDto, RequestOtpDto, VerifyOtpDto, ForgotPasswordDto, ResetPasswordDto } from './dto/auth.dto';
+import { LoginDto, RegisterOwnerDto, RefreshTokenDto, RequestOtpDto, VerifyOtpDto, ForgotPasswordDto, ResetPasswordDto, SubmitGymEnquiryDto } from './dto/auth.dto';
 export declare class AuthService {
     private prisma;
     private jwtService;
@@ -166,6 +166,11 @@ export declare class AuthService {
         userId: string;
         token: string;
         platform: string;
+    }>;
+    submitGymEnquiry(dto: SubmitGymEnquiryDto): Promise<{
+        submitted: boolean;
+        enquiryId: string;
+        message: string;
     }>;
     private buildAuthResponse;
 }

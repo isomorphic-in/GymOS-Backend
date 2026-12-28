@@ -406,6 +406,24 @@ let AuthService = AuthService_1 = class AuthService {
             create: { userId, token, platform },
         });
     }
+    async submitGymEnquiry(dto) {
+        const enquiry = await this.prisma.platformEnquiry.create({
+            data: {
+                gymName: dto.gymName.trim(),
+                ownerName: dto.ownerName.trim(),
+                phone: dto.phone.trim(),
+                email: dto.email.trim().toLowerCase(),
+                city: dto.city?.trim(),
+                notes: dto.notes?.trim(),
+                status: 'NEW',
+            },
+        });
+        return {
+            submitted: true,
+            enquiryId: enquiry.id,
+            message: 'Onboarding request received. Our team will contact you with your login credentials and app download QR.',
+        };
+    }
     async buildAuthResponse(userId, deviceInfo, existingFamilyId) {
         const profile = await this.getMe(userId);
         const payload = {
