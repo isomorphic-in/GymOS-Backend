@@ -1,0 +1,310 @@
+import {
+  Injectable,
+  NotFoundException,
+  ConflictException,
+} from '@nestjs/common';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import {
+  IsEmail,
+  IsEnum,
+  IsInt,
+  IsOptional,
+  IsString,
+  Min,
+  MinLength,
+} from 'class-validator';
+import { GymStatus } from '@prisma/client';
+import * as bcrypt from 'bcryptjs';
+import * as crypto from 'crypto';
+import { PrismaService } from '../../prisma/prisma.service';
+import { AuditService } from '../audit/audit.service';
+
+export class SuperAdminCreateGymDto {
+  @ApiProperty()
+  @IsString()
+  gymName: string;
+
+  @ApiProperty()
+  @IsString()
+  ownerName: string;
+
+  @ApiProperty()
+  @IsEmail()
+  ownerEmail: string;
+
+  @ApiProperty()
+  @IsString()
+  ownerPhone: string;
+
+  @ApiProperty()
+  @IsString()
+  @MinLength(6)
+  ownerPassword: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  city?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  saasPlanId?: string;
+}
+
+export class SuperAdminUpdateGymDto {
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  name?: string;
+
+  @ApiPropertyOptional({ enum: GymStatus })
+  @IsOptional()
+  @IsEnum(GymStatus)
+  status?: GymStatus;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  saasPlanId?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  city?: string;
+}
+
+export class CreateSaasPlanDto {
+  @ApiProperty()
+  @IsString()
+  code: string;
+
+  @ApiProperty()
+  @IsString()
+  name: string;
+
+  @ApiProperty()
+  @IsInt()
+  @Min(0)
+  monthlyPrice: number;
+
+  @ApiProperty()
+  @IsInt()
+  @Min(0)
+  annualPrice: number;
+
+  @ApiProperty({ default: 500 })
+  @IsInt()
+  @Min(1)
+  maxMembers: number = 500;
+
+  @ApiProperty({ default: 20 })
+  @IsInt()
+  @Min(1)
+  maxStaff: number = 20;
+}
+
+@Injectable()
+export class SuperAdminService {
+  constructor(
+    private prisma: PrismaService,
+    private audit: AuditService,
+  ) {}
+
+  async getPlatformStats() {
+    const [
+      totalGyms,
+      activeGyms,
+      suspendedGyms,
+      totalMembers,
+      totalUsers,
+      totalPaymentsAgg,
+      recentAuditLogs,
+    ] = await Promise.all([
+      this.prisma.gym.count({ where: { AND: [{ OR: [{ deletedAt: null }, { deletedAt: { isSet: false } }] }] } }),
+      this.prisma.gym.count({ where: { AND: [{ OR: [{ deletedAt: null }, { deletedAt: { isSet: false } }] }], status: 'ACTIVE' } }),
+      this.prisma.gym.count({ where: { AND: [{ OR: [{ deletedAt: null }, { deletedAt: { isSet: false } }] }], status: 'SUSPENDED' } }),
+      this.prisma.member.count({ where: { AND: [{ OR: [{ deletedAt: null }, { deletedAt: { isSet: false } }] }] } }),
+      this.prisma.user.count({ where: { AND: [{ OR: [{ deletedAt: null }, { deletedAt: { isSet: false } }] }] } }),
+      this.prisma.payment.aggregate({
+        where: { status: 'COMPLETED' },
+        _sum: { amount: true },
+      }),
+      this.prisma.auditLog.findMany({
+        orderBy: { createdAt: 'desc' },
+        take: 25,
+      }),
+    ]);
+
+    const gymsWithPlans = await this.prisma.gym.findMany({
+      where: { AND: [{ OR: [{ deletedAt: null }, { deletedAt: { isSet: false } }] }], status: 'ACTIVE' },
+      include: { saasPlan: true },
+    });
+    const estimatedMrr = gymsWithPlans.reduce(
+      (sum, g) => sum + (g.saasPlan?.monthlyPrice ?? 0),
+      0,
+    );
+
+    return {
+      totalGyms,
+      activeGyms,
+      suspendedGyms,
+      totalMembers,
+      totalUsers,
+      estimatedMrr,
+      totalProcessedVolume: totalPaymentsAgg._sum.amount ?? 0,
+      recentAuditLogs,
+    };
+  }
+
+  listGyms() {
+    return this.prisma.gym.findMany({
+      where: { AND: [{ OR: [{ deletedAt: null }, { deletedAt: { isSet: false } }] }] },
+      include: {
+        saasPlan: true,
+        _count: { select: { members: true, gymUsers: true, payments: true } },
+        gymUsers: {
+          where: { role: { code: 'GYM_OWNER' } },
+          include: { user: { select: { id: true, name: true, email: true, phone: true } } },
+          take: 1,
+        },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  async createGymWithOwner(dto: SuperAdminCreateGymDto, actorId: string) {
+    const existing = await this.prisma.user.findFirst({
+      where: {
+        OR: [{ email: dto.ownerEmail.toLowerCase() }, { phone: dto.ownerPhone }],
+      },
+    });
+    if (existing) {
+      throw new ConflictException('Owner email or phone already exists');
+    }
+
+    const ownerRole = await this.prisma.role.findUnique({ where: { code: 'GYM_OWNER' } });
+    if (!ownerRole) throw new NotFoundException('GYM_OWNER role missing');
+
+    const slug =
+      dto.gymName
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, '') +
+      '-' +
+      crypto.randomBytes(2).toString('hex');
+
+    const passwordHash = await bcrypt.hash(dto.ownerPassword, 12);
+
+    const created = await this.prisma.$transaction(async (tx) => {
+      const user = await tx.user.create({
+        data: {
+          name: dto.ownerName,
+          email: dto.ownerEmail.toLowerCase(),
+          phone: dto.ownerPhone,
+          passwordHash,
+        },
+      });
+      const gym = await tx.gym.create({
+        data: {
+          name: dto.gymName,
+          slug,
+          city: dto.city,
+          phone: dto.ownerPhone,
+          email: dto.ownerEmail.toLowerCase(),
+          status: 'ACTIVE',
+          saasPlanId: dto.saasPlanId,
+          saasExpiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+          settings: { create: {} },
+          whatsappConn: { create: {} },
+        },
+      });
+      await tx.gymUser.create({
+        data: {
+          gymId: gym.id,
+          userId: user.id,
+          roleId: ownerRole.id,
+          joinedAt: new Date(),
+        },
+      });
+      return gym;
+    });
+
+    await this.audit.log({
+      gymId: created.id,
+      actorId,
+      action: 'SUPER_ADMIN_CREATED_GYM',
+      entity: 'Gym',
+      entityId: created.id,
+    });
+
+    return created;
+  }
+
+  async updateGym(gymId: string, dto: SuperAdminUpdateGymDto, actorId: string) {
+    const gym = await this.prisma.gym.findUnique({ where: { id: gymId } });
+    if (!gym) throw new NotFoundException('Gym not found');
+
+    const updated = await this.prisma.gym.update({
+      where: { id: gymId },
+      data: dto,
+    });
+
+    await this.audit.log({
+      gymId,
+      actorId,
+      action: 'SUPER_ADMIN_UPDATED_GYM',
+      entity: 'Gym',
+      entityId: gymId,
+      metadata: dto,
+    });
+
+    return updated;
+  }
+
+  async resetOwnerPassword(gymId: string, newPassword: string, actorId: string) {
+    const ownerLink = await this.prisma.gymUser.findFirst({
+      where: { gymId, role: { code: 'GYM_OWNER' } },
+      include: { user: true },
+    });
+    if (!ownerLink) throw new NotFoundException('Gym owner not found');
+
+    const passwordHash = await bcrypt.hash(newPassword, 12);
+    await this.prisma.$transaction([
+      this.prisma.user.update({
+        where: { id: ownerLink.userId },
+        data: { passwordHash },
+      }),
+      this.prisma.refreshToken.updateMany({
+        where: { userId: ownerLink.userId, revokedAt: null },
+        data: { revokedAt: new Date() },
+      }),
+    ]);
+
+    await this.audit.log({
+      gymId,
+      actorId,
+      action: 'SUPER_ADMIN_RESET_OWNER_PASSWORD',
+      entity: 'User',
+      entityId: ownerLink.userId,
+    });
+
+    return { reset: true, ownerEmail: ownerLink.user.email };
+  }
+
+  listSaasPlans() {
+    return this.prisma.saasPlan.findMany({ orderBy: { monthlyPrice: 'asc' } });
+  }
+
+  createSaasPlan(dto: CreateSaasPlanDto) {
+    return this.prisma.saasPlan.create({ data: dto });
+  }
+
+  listAuditLogs() {
+    return this.prisma.auditLog.findMany({
+      include: { gym: { select: { name: true } } },
+      orderBy: { createdAt: 'desc' },
+      take: 100,
+    });
+  }
+}
